@@ -52,6 +52,8 @@
             --shadow: 0 20px 50px -24px rgba(30, 41, 90, 0.35);
             --accent: #2563eb;
             --blob: 0.30;
+            --gl1: rgba(255,255,255,.95); --gl2: rgba(255,255,255,.28); --gl-edge: rgba(255,255,255,.95);
+            --gl-chip: rgba(255,255,255,.75); --sweep: rgba(255,255,255,.75);
         }
         .dark {
             --bg: #05060b;
@@ -66,6 +68,8 @@
             --shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.8);
             --accent: #60a5fa;
             --blob: 0.32;
+            --gl1: rgba(255,255,255,.085); --gl2: rgba(255,255,255,.022); --gl-edge: rgba(255,255,255,.15);
+            --gl-chip: rgba(255,255,255,.09); --sweep: rgba(255,255,255,.11);
         }
 
         html { scroll-behavior: smooth; }
@@ -142,18 +146,25 @@
             --isl-bg: rgba(255,255,255,.78); --isl-fg: #0b1020; --isl-muted: #5b6479; --isl-border: rgba(15,23,42,.1);
             --isl-hi: rgba(15,23,42,.07); --isl-sub: rgba(15,23,42,.045); --isl-ring: rgba(15,23,42,.13);
             --isl-spot: rgba(59,130,246,.13); --isl-shadow: 0 16px 38px -18px rgba(30,41,90,.45); --isl-inset: rgba(255,255,255,.95);
+            --isl-g1: rgba(255,255,255,.95); --isl-g2: rgba(255,255,255,.3); --isl-g3: rgba(255,255,255,.5);
+            --isl-e1: #fff; --isl-e2: rgba(255,255,255,.35); --isl-e3: rgba(59,130,246,.28); --isl-gloss: rgba(255,255,255,.85);
+            --isl-hi2: rgba(255,255,255,.95); --isl-pop: 0 8px 20px -8px rgba(30,41,90,.45);
         }
         .dark {
             --isl-bg: rgba(8,9,16,.84); --isl-fg: #f1f5f9; --isl-muted: #9ca3af; --isl-border: rgba(255,255,255,.1);
             --isl-hi: rgba(255,255,255,.11); --isl-sub: rgba(255,255,255,.04); --isl-ring: rgba(255,255,255,.1);
             --isl-spot: rgba(255,255,255,.1); --isl-shadow: 0 14px 40px -14px rgba(0,0,0,.6); --isl-inset: rgba(255,255,255,.08);
+            --isl-g1: rgba(255,255,255,.14); --isl-g2: rgba(255,255,255,.035); --isl-g3: rgba(255,255,255,.05);
+            --isl-e1: rgba(255,255,255,.65); --isl-e2: rgba(255,255,255,.07); --isl-e3: rgba(255,255,255,.24); --isl-gloss: rgba(255,255,255,.22);
+            --isl-hi2: rgba(255,255,255,.2); --isl-pop: 0 8px 22px -8px rgba(0,0,0,.7);
         }
         .island {
             --spring: cubic-bezier(.34, 1.5, .4, 1);
             --cw: 196px; --hc: 44px; --ho: 62px; --w: min(94vw, 720px);
-            position: relative; overflow: hidden; pointer-events: auto; color: var(--isl-fg); transform: translateY(0);
+            position: relative; overflow: hidden; isolation: isolate; pointer-events: auto; color: var(--isl-fg); transform: translateY(0);
             width: var(--cw); height: var(--hc); border-radius: 22px;
-            background: var(--isl-bg);
+            background-color: var(--isl-bg);
+            background-image: linear-gradient(135deg, var(--isl-g1) 0%, var(--isl-g2) 30%, transparent 58%), linear-gradient(180deg, var(--isl-g3), transparent 45%);
             -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
             border: 1px solid var(--isl-border);
             box-shadow: var(--isl-shadow), inset 0 1px 0 var(--isl-inset);
@@ -164,6 +175,8 @@
         /* terbuka: melebar, memanjang, dan sedikit "tertarik" ke atas */
         .island.open { width: var(--w); height: var(--ho); border-radius: 30px; transform: translateY(-7px); }
         .island:focus-visible { outline: 2px solid #3b82f6; outline-offset: 3px; }
+        .island, .island * { -webkit-tap-highlight-color: transparent; }
+        .island:focus:not(:focus-visible) { outline: none; }
         .island.boot { width: 44px; }
         .island:not(.open):not(.boot) { animation: breathe 4.5s ease-in-out infinite; cursor: pointer; }
         @keyframes breathe {
@@ -176,6 +189,23 @@
             background: radial-gradient(170px circle at var(--ix, 50%) var(--iy, 50%), var(--isl-spot), transparent 70%);
         }
         .island.open::before { opacity: 1; }
+        /* tepi kaca: kilau terang di sudut kiri-atas, memudar, lalu pantulan di kanan-bawah */
+        .island::after {
+            content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 3;
+            background: linear-gradient(135deg, var(--isl-e1), var(--isl-e2) 38%, transparent 62%, var(--isl-e3));
+            -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+            mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+        }
+        /* kilatan cahaya yang melintas di permukaan kaca */
+        .isl-gloss { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: 2; }
+        .isl-gloss::after {
+            content: ""; position: absolute; top: -30%; bottom: -30%; left: -60%; width: 38%;
+            background: linear-gradient(100deg, transparent, var(--isl-gloss), transparent);
+            transform: skewX(-20deg); animation: gloss 8s ease-in-out infinite;
+        }
+        .island.open .isl-gloss::after { animation: glossOnce 1.2s ease .05s 1; }
+        @keyframes gloss { 0%, 72% { left: -60%; } 100% { left: 140%; } }
+        @keyframes glossOnce { from { left: -60%; } to { left: 140%; } }
 
         /* --- Lapisan mengecil --- */
         .isl-min {
@@ -211,16 +241,23 @@
             background: linear-gradient(135deg, #3b82f6, #6366f1);
             box-shadow: 0 6px 16px -6px rgba(59, 130, 246, .8), inset 0 1px 0 rgba(255,255,255,.3);
         }
+        .logo-mark { overflow: hidden; }
+        .logo-mark.has-photo { background: transparent; box-shadow: none; font-size: 0; }
+        .logo-mark img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
         .isl-links { position: relative; display: flex; align-items: center; gap: 2px; }
         .isl-link { position: relative; z-index: 1; padding: .5rem .95rem; border-radius: 9999px; font-size: .875rem; font-weight: 500; color: var(--isl-muted); transition: color .2s; white-space: nowrap; }
         .isl-link:hover, .isl-link.active { color: var(--isl-fg); }
         .isl-ind {
             position: absolute; left: 0; top: 0; width: 0; height: 0; border-radius: 9999px; opacity: 0; pointer-events: none;
-            background: var(--isl-hi); box-shadow: inset 0 0 0 1px var(--isl-border);
-            transition: transform .5s var(--spring), width .5s var(--spring), height .5s var(--spring), opacity .25s ease;
+            transform-origin: 50% 50%;
+            background: linear-gradient(180deg, var(--isl-hi2), var(--isl-hi));
+            box-shadow: inset 0 1px 0 var(--isl-inset), inset 0 0 0 1px var(--isl-border);
+            transition: transform .45s var(--spring), width .5s var(--spring), height .5s var(--spring), opacity .25s ease, box-shadow .3s ease, filter .3s ease;
         }
+        /* saat kursor bergerak: oval membesar & menyala; berhenti → kembali ke ukuran awal */
+        .isl-ind.moving { box-shadow: inset 0 1px 0 var(--isl-inset), inset 0 0 0 1px var(--isl-border), var(--isl-pop), 0 0 22px -2px rgba(59,130,246,.45); filter: brightness(1.15); }
         .isl-tools { display: flex; align-items: center; gap: .75rem; }
-        .isl-cta { padding: .5rem 1.05rem; border-radius: 9999px; font-size: .85rem; font-weight: 600; color: #fff; white-space: nowrap;
+        .isl-cta { position: relative; overflow: hidden; padding: .5rem 1.05rem; border-radius: 9999px; font-size: .85rem; font-weight: 600; color: #fff; white-space: nowrap;
             background: linear-gradient(135deg, #3b82f6, #6366f1); box-shadow: 0 8px 20px -8px rgba(59,130,246,.9), inset 0 1px 0 rgba(255,255,255,.3);
             transition: transform .25s var(--spring), filter .2s; }
         .isl-cta:hover { transform: scale(1.06); filter: brightness(1.1); }
@@ -239,7 +276,7 @@
 
         @media (max-width: 767px) {
             .island { --w: min(92vw, 380px); --ho: 172px; }
-            .isl-max { height: auto; flex-wrap: wrap; align-content: flex-start; padding: 8px 12px 12px; row-gap: 8px; }
+            .isl-max { height: auto; flex-wrap: wrap; align-content: flex-start; padding: 12px; row-gap: 10px; }
             .isl-brand { order: 1; } .isl-tools { order: 2; margin-left: auto; }
             .isl-cta { display: none; }
             .isl-links { order: 3; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -251,11 +288,12 @@
         /* ============================================================ */
         .card {
             position: relative; overflow: hidden;
-            background: var(--card);
+            background-color: var(--card);
+            background-image: linear-gradient(115deg, var(--gl1) 0%, var(--gl2) 26%, transparent 46%);
             -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
             border: 1px solid var(--border);
             border-radius: 1.75rem;
-            box-shadow: var(--shadow);
+            box-shadow: var(--shadow), inset 0 1px 0 var(--gl-edge);
             transition: transform .35s cubic-bezier(.2,.8,.2,1), border-color .3s ease;
         }
         .card::before {
@@ -264,6 +302,13 @@
             transition: opacity .3s ease;
         }
         .card:hover::before { opacity: 1; }
+        /* kilatan kaca saat kartu disorot */
+        .card:not(.contact-card)::after {
+            content: ""; position: absolute; top: -30%; bottom: -30%; left: -70%; width: 45%; pointer-events: none; opacity: 0;
+            background: linear-gradient(100deg, transparent, var(--sweep), transparent); transform: skewX(-18deg);
+        }
+        .card:not(.contact-card):hover::after { animation: sweep 1.1s ease; }
+        @keyframes sweep { 0% { left: -70%; opacity: 1; } 100% { left: 140%; opacity: 1; } }
         .card-hover:hover { transform: translateY(-6px); border-color: rgba(59, 130, 246, .35); }
 
         /* ============================================================ */
@@ -288,6 +333,11 @@
             background: linear-gradient(135deg, #3b82f6, #6366f1);
             box-shadow: 0 14px 34px -14px rgba(59, 130, 246, .9), inset 0 1px 0 rgba(255,255,255,.28);
             transition: transform .25s ease, box-shadow .25s ease, filter .25s ease;
+            position: relative; overflow: hidden;
+        }
+        .btn-primary::after, .isl-cta::after {
+            content: ""; position: absolute; inset: 0 0 52% 0; border-radius: inherit; pointer-events: none;
+            background: linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,.05));
         }
         .btn-primary:hover { transform: translateY(-2px); filter: brightness(1.08); box-shadow: 0 18px 40px -14px rgba(59, 130, 246, 1), inset 0 1px 0 rgba(255,255,255,.3); }
         .btn-primary i { transition: transform .25s ease; }
@@ -296,8 +346,8 @@
         .btn-ghost {
             display: inline-flex; align-items: center; justify-content: center; gap: .6rem;
             padding: .9rem 1.5rem; border-radius: 9999px; font-weight: 600; font-size: .95rem;
-            color: var(--fg); background: var(--card); border: 1px solid var(--border);
-            -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+            color: var(--fg); background-color: var(--card); background-image: linear-gradient(180deg, var(--gl-chip), transparent 70%); border: 1px solid var(--border);
+            -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 1px 0 var(--gl-edge);
             transition: transform .25s ease, background-color .25s ease;
         }
         .btn-ghost:hover { transform: translateY(-2px); background: var(--chip); }
@@ -315,7 +365,8 @@
         .tech-chip {
             display: inline-flex; align-items: center; gap: .5rem; padding: .45rem .85rem;
             border-radius: 9999px; font-size: .8rem; font-weight: 500;
-            background: var(--chip); border: 1px solid var(--border); color: var(--fg);
+            background-color: var(--chip); background-image: linear-gradient(180deg, var(--gl-chip), transparent 70%); border: 1px solid var(--border); color: var(--fg);
+            box-shadow: inset 0 1px 0 var(--gl-edge);
         }
 
         /* ============================================================ */
@@ -329,9 +380,9 @@
         .float-chip {
             position: absolute; display: inline-flex; align-items: center; gap: .55rem;
             padding: .6rem 1rem; border-radius: 9999px; font-size: .8rem; font-weight: 600;
-            background: var(--nav); border: 1px solid var(--border);
+            background-color: var(--nav); background-image: linear-gradient(135deg, var(--gl1), transparent 55%); border: 1px solid var(--border);
             -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-            box-shadow: var(--shadow);
+            box-shadow: var(--shadow), inset 0 1px 0 var(--gl-edge);
         }
         .float-chip i { color: var(--accent); }
         @keyframes floating { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
@@ -374,11 +425,15 @@
             background-size: 28px 28px;
             -webkit-mask-image: radial-gradient(circle at center, #000, transparent 75%); mask-image: radial-gradient(circle at center, #000, transparent 75%);
         }
+        .proj-preview::after {
+            content: ""; position: absolute; inset: 0; pointer-events: none;
+            background: linear-gradient(120deg, rgba(255,255,255,.34) 0%, rgba(255,255,255,.07) 30%, transparent 46%);
+        }
         .proj-icon {
             position: relative; display: grid; place-items: center; width: 4.2rem; height: 4.2rem; border-radius: 1.3rem; font-size: 1.6rem; color: #fff;
             background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.3);
             -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-            box-shadow: 0 14px 30px -10px rgba(0,0,0,.4);
+            box-shadow: 0 14px 30px -10px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.55);
             transition: transform .5s cubic-bezier(.2,.8,.2,1);
         }
         .group:hover .proj-icon { transform: scale(1.12) rotate(-4deg); }
@@ -411,6 +466,11 @@
             background: linear-gradient(135deg, rgba(59,130,246,.28), rgba(99,102,241,.14));
         }
         @media (max-width: 640px) { .gallery-card { width: 270px; height: 205px; } .gallery-group { gap: 1rem; padding-right: 1rem; } }
+        .gallery-card::after {
+            content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+            background: linear-gradient(125deg, rgba(255,255,255,.26) 0%, rgba(255,255,255,.07) 26%, transparent 42%);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.4), inset 0 0 0 1px rgba(255,255,255,.06);
+        }
         .gallery-card img { width: 100%; height: 100%; object-fit: cover; transition: transform .7s cubic-bezier(.2,.8,.2,1); }
         .gallery-card:hover img { transform: scale(1.08); }
         .gallery-card .num {
@@ -444,9 +504,9 @@
         .field-label { display: block; margin-bottom: .5rem; font-size: .72rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
         .field {
             display: block; width: 100%; padding: .9rem 1.1rem; border-radius: 1rem; font-size: .95rem; color: var(--fg);
-            background: var(--chip); border: 1px solid var(--border); transition: border-color .2s, box-shadow .2s, background-color .2s;
+            background: var(--chip); border: 1px solid var(--border); box-shadow: inset 0 1px 0 var(--gl-edge); transition: border-color .2s, box-shadow .2s, background-color .2s;
         }
-        .field:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 4px rgba(59,130,246,.18); background: transparent; }
+        .field:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 4px rgba(59,130,246,.18), inset 0 1px 0 var(--gl-edge); background: transparent; }
         .alert { align-items: center; gap: .9rem; padding: .8rem 1rem; border-radius: 1rem; margin-bottom: 1.1rem; font-size: .9rem; }
         .alert-error { background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.4); color: #dc2626; }
         .alert-ok { background: rgba(34,197,94,.12); border: 1px solid rgba(34,197,94,.4); color: #16a34a; }
@@ -511,7 +571,7 @@
             <div class="isl-min" aria-hidden="true">
                 <span class="ring-wrap">
                     <svg class="ring" viewBox="0 0 36 36"><circle class="ring-bg" cx="18" cy="18" r="15"></circle><circle class="ring-fg" cx="18" cy="18" r="15"></circle></svg>
-                    <span class="logo-mark">MA</span>
+                    <span class="logo-mark" data-avatar>MA</span>
                 </span>
                 <span class="lbl"></span>
                 <span class="live-dot"></span>
@@ -519,7 +579,7 @@
 
             <!-- Kondisi membesar -->
             <div class="isl-max">
-                <a href="img/my.jpg" class="isl-brand stg" style="--i:0"><span class="logo-mark">MA</span><span>Mustofa Aldin</span></a>
+                <a href="#" class="isl-brand stg" style="--i:0"><span class="logo-mark" data-avatar>MA</span><span>Mustofa Aldin</span></a>
 
                 <div class="isl-links">
                     <span class="isl-ind"></span>
@@ -546,6 +606,8 @@
                     <a href="#contact" class="isl-cta stg" style="--i:6">Hubungi</a>
                 </div>
             </div>
+
+            <span class="isl-gloss" aria-hidden="true"></span>
         </nav>
     </header>
 
@@ -784,7 +846,30 @@
     });
 
     // --- NAVBAR DYNAMIC ISLAND ---
+    // Foto profil untuk logo navbar (ditampilkan bulat).
+    // Tempel URL foto di bawah ini. Kosongkan untuk memakai inisial "MA".
+    const AVATAR_URL = '';
+
+    if (AVATAR_URL) {
+        const probe = new Image();
+        probe.referrerPolicy = 'no-referrer'; // penting untuk foto dari Google (googleusercontent)
+        probe.onload = () => {
+            document.querySelectorAll('[data-avatar]').forEach(el => {
+                const img = new Image();
+                img.referrerPolicy = 'no-referrer';
+                img.alt = 'Foto Mustofa Aldin';
+                img.draggable = false;
+                img.src = AVATAR_URL;
+                el.textContent = '';
+                el.classList.add('has-photo');
+                el.appendChild(img);
+            });
+        };
+        probe.src = AVATAR_URL; // jika gagal dimuat, inisial "MA" tetap tampil
+    }
+
     const island = document.getElementById('island');
+    const maxEl = island.querySelector('.isl-max');
     const islLinks = [...island.querySelectorAll('.isl-link')];
     const indicator = island.querySelector('.isl-ind');
     const labelBox = island.querySelector('.lbl');
@@ -794,18 +879,40 @@
     ringFg.style.strokeDashoffset = RING_LEN;
 
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const mobileMQ = window.matchMedia('(max-width: 767px)');
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let isOpen = false, pointerInside = false, closeTimer, activeLink = null, currentId = null;
+    const compact = () => !finePointer || mobileMQ.matches; // tampilan HP: buka dengan ketukan, tutup sendiri saat scroll
+    let isOpen = false, pointerInside = false, closeTimer, activeLink = null, currentId = null, openY = 0;
 
-    // Indikator "pil" yang meluncur mengikuti link
-    const moveIndicator = (link) => {
+    // Tinggi island saat dibuka mengikuti isi menu → jarak atas/samping/bawah selalu sama
+    const fitHeight = () => {
+        if (mobileMQ.matches) island.style.setProperty('--ho', maxEl.offsetHeight + 'px');
+        else island.style.removeProperty('--ho');
+    };
+
+    // Ukuran oval: membesar saat kursor bergerak, kembali normal saat berhenti
+    let indX = 0, indY = 0, indSx = 1, indSy = 1, stretchTimer;
+    const applyInd = () => {
+        indicator.style.transform = 'translate(' + indX + 'px,' + indY + 'px) scale(' + indSx.toFixed(3) + ',' + indSy.toFixed(3) + ')';
+    };
+    const settleInd = () => { indSx = indSy = 1; indicator.classList.remove('moving'); applyInd(); };
+    const stretchInd = (sx, sy) => {
+        indSx = sx; indSy = sy;
+        indicator.classList.add('moving');
+        applyInd();
+        clearTimeout(stretchTimer);
+        stretchTimer = setTimeout(settleInd, 120); // kursor berhenti → mengecil
+    };
+
+    // Indikator "pil" yang meluncur mengikuti link (snap = langsung ke posisi tanpa animasi)
+    const moveIndicator = (link, snap) => {
         if (!link) { indicator.style.opacity = '0'; return; }
         const apply = () => {
             indicator.style.width = link.offsetWidth + 'px';
             indicator.style.height = link.offsetHeight + 'px';
-            indicator.style.transform = 'translate(' + link.offsetLeft + 'px,' + link.offsetTop + 'px)';
+            indX = link.offsetLeft; indY = link.offsetTop; applyInd();
         };
-        if (indicator.style.opacity !== '1') { // posisi awal tanpa animasi
+        if (snap || indicator.style.opacity !== '1') {
             indicator.style.transition = 'none'; apply(); void indicator.offsetWidth; indicator.style.transition = '';
             indicator.style.opacity = '1';
         } else apply();
@@ -814,8 +921,12 @@
     const setOpen = (v) => {
         if (isOpen === v) return;
         isOpen = v;
+        if (v) { fitHeight(); moveIndicator(activeLink, true); openY = window.scrollY; }
         island.classList.toggle('open', v);
-        if (v) moveIndicator(activeLink);
+    };
+    const closeByUser = () => {
+        setOpen(false);
+        if (island.contains(document.activeElement)) document.activeElement.blur();
     };
 
     // Label bagian aktif (berganti dengan animasi geser)
@@ -836,14 +947,27 @@
         activeLink = islLinks.find(a => a.dataset.target === id) || null;
         islLinks.forEach(a => a.classList.toggle('active', a === activeLink));
         setLabel(SECTIONS[id], first);
-        moveIndicator(activeLink);
+        moveIndicator(activeLink, !isOpen);
     };
     setActive('home');
 
-    const spy = new IntersectionObserver((entries) => {
-        entries.forEach(entry => { if (entry.isIntersecting) setActive(entry.target.id); });
-    }, { rootMargin: '-45% 0px -50% 0px' });
-    Object.keys(SECTIONS).forEach(id => { const el = document.getElementById(id); if (el) spy.observe(el); });
+    // Bagian aktif dihitung dari posisi scroll. Dikunci sementara saat scroll otomatis
+    // akibat klik menu, agar tidak "melompat" melewati bagian lain.
+    let spyLocked = false, lockTimer;
+    const syncActive = () => {
+        const mid = window.innerHeight * 0.45;
+        let id = null;
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) id = 'contact';
+        else for (const k of Object.keys(SECTIONS)) {
+            const el = document.getElementById(k);
+            if (!el) continue;
+            const r = el.getBoundingClientRect();
+            if (r.top <= mid && r.bottom > mid) { id = k; break; }
+        }
+        if (id) setActive(id);
+    };
+    const unlockSpy = () => { spyLocked = false; syncActive(); };
+    const lockSpy = () => { spyLocked = true; clearTimeout(lockTimer); lockTimer = setTimeout(unlockSpy, 700); };
 
     // Interaksi
     island.addEventListener('pointerenter', (e) => {
@@ -853,35 +977,69 @@
     island.addEventListener('pointerleave', (e) => {
         if (e.pointerType === 'touch') return;
         pointerInside = false; clearTimeout(closeTimer);
-        closeTimer = setTimeout(() => { setOpen(false); moveIndicator(activeLink); }, 280);
+        closeTimer = setTimeout(() => { setOpen(false); }, 280);
     });
     island.addEventListener('pointermove', (e) => {
         const r = island.getBoundingClientRect();
         island.style.setProperty('--ix', (e.clientX - r.left) + 'px');
         island.style.setProperty('--iy', (e.clientY - r.top) + 'px');
     });
-    island.addEventListener('click', (e) => { if (!isOpen) { e.preventDefault(); setOpen(true); } }); // ketuk untuk membuka (HP)
-    island.addEventListener('focusin', () => { clearTimeout(closeTimer); setOpen(true); });
+    island.addEventListener('click', (e) => { // ketuk pil yang mengecil untuk membuka (klik pada link tidak ikut dicegat)
+        if (!isOpen && !e.target.closest('a')) { e.preventDefault(); setOpen(true); }
+    });
+    island.addEventListener('focusin', (e) => { // hanya fokus dari keyboard
+        if (e.target.matches && e.target.matches(':focus-visible')) { clearTimeout(closeTimer); setOpen(true); }
+    });
     island.addEventListener('focusout', (e) => {
         if (!island.contains(e.relatedTarget)) { closeTimer = setTimeout(() => setOpen(false), 280); }
     });
-    document.addEventListener('pointerdown', (e) => { if (!island.contains(e.target)) setOpen(false); });
+    document.addEventListener('pointerdown', (e) => { if (!island.contains(e.target)) closeByUser(); });
+
     islLinks.forEach(a => {
-        a.addEventListener('pointerenter', () => moveIndicator(a));
-        a.addEventListener('click', () => { if (!finePointer) setOpen(false); });
+        a.addEventListener('pointerenter', (e) => {
+            if (!isOpen) return;
+            moveIndicator(a);
+            if (e.pointerType === 'mouse') stretchInd(1.32, 1.22); // "pop" saat berpindah menu
+        });
+        a.addEventListener('click', () => {
+            setActive(a.dataset.target);   // langsung tandai menu yang dipilih
+            lockSpy();
+            if (compact()) closeByUser();
+        });
     });
-    island.querySelector('.isl-links').addEventListener('pointerleave', () => moveIndicator(activeLink));
-    window.addEventListener('resize', () => moveIndicator(activeLink));
-    window.addEventListener('load', () => moveIndicator(activeLink));
+    island.querySelectorAll('.isl-brand, .isl-cta').forEach(a => a.addEventListener('click', () => { if (compact()) closeByUser(); }));
+    const linksBox = island.querySelector('.isl-links');
+    linksBox.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'mouse' || !isOpen) return;
+        const speed = Math.min(Math.hypot(e.movementX, e.movementY) / 12, 1);
+        stretchInd(1.1 + 0.2 * speed + Math.min(Math.abs(e.movementX) / 60, 0.1), 1.1 + 0.14 * speed);
+    });
+    linksBox.addEventListener('pointerleave', () => { clearTimeout(stretchTimer); settleInd(); if (isOpen) moveIndicator(activeLink); });
+
+    const refit = () => { fitHeight(); moveIndicator(activeLink, true); };
+    window.addEventListener('resize', refit);
+    window.addEventListener('load', refit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
+    fitHeight();
+
+    // Tampilan HP: island mengecil sendiri (dengan animasi) saat pengguna scroll / menggeser layar
+    let touchY0 = 0;
+    document.addEventListener('touchstart', (e) => { touchY0 = e.touches[0].clientY; }, { passive: true });
+    document.addEventListener('touchmove', (e) => {
+        if (isOpen && compact() && Math.abs(e.touches[0].clientY - touchY0) > 8) closeByUser();
+    }, { passive: true });
+    window.addEventListener('scroll', () => {
+        if (isOpen && compact() && Math.abs(window.scrollY - openY) > 6) closeByUser();
+    }, { passive: true });
 
     // Animasi pembuka: titik kecil → membesar → "mengintip" menu sebentar
     requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => island.classList.remove('boot'), 200)));
     if (!prefersReduced) {
         setTimeout(() => { if (!pointerInside && !isOpen) setOpen(true); }, 1300);
-        setTimeout(() => { if (!pointerInside) setOpen(false); }, 3700);
+        setTimeout(() => { if (!pointerInside && isOpen) closeByUser(); }, 3700);
     }
 
-    // --- SCROLL: progress bar + cincin progres di island ---
+    // --- SCROLL: progress bar + cincin progres di island + penanda bagian aktif ---
     const progress = document.getElementById('progress');
     let ticking = false;
     const onScroll = () => {
@@ -889,12 +1047,11 @@
         const p = max > 0 ? Math.min(window.scrollY / max, 1) : 0;
         progress.style.transform = 'scaleX(' + p + ')';
         ringFg.style.strokeDashoffset = RING_LEN * (1 - p);
+        if (spyLocked) { clearTimeout(lockTimer); lockTimer = setTimeout(unlockSpy, 180); }
+        else syncActive();
         ticking = false;
     };
-    window.addEventListener('scroll', () => {
-        if (!ticking) { requestAnimationFrame(onScroll); ticking = true; }
-        if (!finePointer && isOpen) setOpen(false);
-    }, { passive: true });
+    window.addEventListener('scroll', () => { if (!ticking) { requestAnimationFrame(onScroll); ticking = true; } }, { passive: true });
     onScroll();
 
     // --- SCROLL REVEAL ---
