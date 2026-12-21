@@ -161,19 +161,18 @@
         .island {
             --spring: cubic-bezier(.34, 1.5, .4, 1);
             --cw: 196px; --hc: 44px; --ho: 62px; --w: min(94vw, 720px);
-            position: relative; overflow: hidden; isolation: isolate; pointer-events: auto; color: var(--isl-fg); transform: translateY(0);
+            position: relative; overflow: hidden; isolation: isolate; pointer-events: auto; color: var(--isl-fg); transform: translate(var(--sx, 0px), 0);
             width: var(--cw); height: var(--hc); border-radius: 22px;
             background-color: var(--isl-bg);
-            background-image: linear-gradient(135deg, var(--isl-g1) 0%, var(--isl-g2) 30%, transparent 58%), linear-gradient(180deg, var(--isl-g3), transparent 45%);
             -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
             border: 1px solid var(--isl-border);
             box-shadow: var(--isl-shadow), inset 0 1px 0 var(--isl-inset);
-            transition: width .75s var(--spring), height .8s var(--spring), border-radius .6s var(--spring), transform .8s var(--spring),
+            transition: width .75s var(--spring), height .8s var(--spring), border-radius .6s var(--spring), transform 1.1s cubic-bezier(.22,1.25,.36,1),
                         background-color .4s ease, color .4s ease, border-color .4s ease;
             will-change: width, height, transform;
         }
         /* terbuka: melebar, memanjang, dan sedikit "tertarik" ke atas */
-        .island.open { width: var(--w); height: var(--ho); border-radius: 30px; transform: translateY(-7px); }
+        .island.open { width: var(--w); height: var(--ho); border-radius: 30px; transform: translate(var(--sx, 0px), -7px); }
         .island:focus-visible { outline: 2px solid #3b82f6; outline-offset: 3px; }
         .island, .island * { -webkit-tap-highlight-color: transparent; }
         .island:focus:not(:focus-visible) { outline: none; }
@@ -196,16 +195,6 @@
             -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
             mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
         }
-        /* kilatan cahaya yang melintas di permukaan kaca */
-        .isl-gloss { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: 2; }
-        .isl-gloss::after {
-            content: ""; position: absolute; top: -30%; bottom: -30%; left: -60%; width: 38%;
-            background: linear-gradient(100deg, transparent, var(--isl-gloss), transparent);
-            transform: skewX(-20deg); animation: gloss 8s ease-in-out infinite;
-        }
-        .island.open .isl-gloss::after { animation: glossOnce 1.2s ease .05s 1; }
-        @keyframes gloss { 0%, 72% { left: -60%; } 100% { left: 140%; } }
-        @keyframes glossOnce { from { left: -60%; } to { left: 140%; } }
 
         /* --- Lapisan mengecil --- */
         .isl-min {
@@ -248,14 +237,17 @@
         .isl-link { position: relative; z-index: 1; padding: .5rem .95rem; border-radius: 9999px; font-size: .875rem; font-weight: 500; color: var(--isl-muted); transition: color .2s; white-space: nowrap; }
         .isl-link:hover, .isl-link.active { color: var(--isl-fg); }
         .isl-ind {
-            position: absolute; left: 0; top: 0; width: 0; height: 0; border-radius: 9999px; opacity: 0; pointer-events: none;
+            position: absolute; left: 0; top: 0; z-index: 2; width: 0; height: 0; border-radius: 9999px; opacity: 0; pointer-events: none;
             transform-origin: 50% 50%;
             background: linear-gradient(180deg, var(--isl-hi2), var(--isl-hi));
             box-shadow: inset 0 1px 0 var(--isl-inset), inset 0 0 0 1px var(--isl-border);
-            transition: transform .45s var(--spring), width .5s var(--spring), height .5s var(--spring), opacity .25s ease, box-shadow .3s ease, filter .3s ease;
+            transition: transform .95s cubic-bezier(.22,1.15,.36,1), width .95s cubic-bezier(.22,1.15,.36,1), height .95s cubic-bezier(.22,1.15,.36,1), opacity .3s ease, box-shadow .5s ease, filter .5s ease;
         }
         /* saat kursor bergerak: oval membesar & menyala; berhenti → kembali ke ukuran awal */
         .isl-ind.moving { box-shadow: inset 0 1px 0 var(--isl-inset), inset 0 0 0 1px var(--isl-border), var(--isl-pop), 0 0 22px -2px rgba(59,130,246,.45); filter: brightness(1.15); }
+        /* bias cahaya: tulisan yang menyentuh tepi oval melengkung seperti lensa (Chrome/Edge) */
+        .isl-ind .lensl { position: absolute; inset: 0; border-radius: inherit; display: none; }
+        .isl-ind.lens .lensl { display: block; -webkit-backdrop-filter: url(#islLens); backdrop-filter: url(#islLens); }
         .isl-tools { display: flex; align-items: center; gap: .75rem; }
         .isl-cta { position: relative; overflow: hidden; padding: .5rem 1.05rem; border-radius: 9999px; font-size: .85rem; font-weight: 600; color: #fff; white-space: nowrap;
             background: linear-gradient(135deg, #3b82f6, #6366f1); box-shadow: 0 8px 20px -8px rgba(59,130,246,.9), inset 0 1px 0 rgba(255,255,255,.3);
@@ -565,7 +557,8 @@
 
     <!-- ===================== NAVBAR (Dynamic Island) ===================== -->
     <header class="fixed top-3 sm:top-4 inset-x-0 z-50 flex justify-center px-3 pointer-events-none">
-        <nav id="island" class="island boot" aria-label="Navigasi utama" tabindex="0">
+        <svg id="islDefs" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"></svg>
+            <nav id="island" class="island boot" aria-label="Navigasi utama" tabindex="0">
 
             <!-- Kondisi mengecil -->
             <div class="isl-min" aria-hidden="true">
@@ -582,7 +575,7 @@
                 <a href="#" class="isl-brand stg" style="--i:0"><span class="logo-mark" data-avatar>MA</span><span>Mustofa Aldin</span></a>
 
                 <div class="isl-links">
-                    <span class="isl-ind"></span>
+                    <span class="isl-ind"><i class="lensl"></i></span>
                     <a href="#about" class="isl-link stg" data-target="about" style="--i:1">Tentang</a>
                     <a href="#projects" class="isl-link stg" data-target="projects" style="--i:2">Proyek</a>
                     <a href="#gallery" class="isl-link stg" data-target="gallery" style="--i:3">Galeri</a>
@@ -607,7 +600,6 @@
                 </div>
             </div>
 
-            <span class="isl-gloss" aria-hidden="true"></span>
         </nav>
     </header>
 
@@ -745,12 +737,12 @@
                 </div>
             </a>
 
-            <a href="https://mustofaaldin.github.io/uxerflow/index.html" target="_blank" rel="noopener noreferrer" class="card card-hover group block reveal sm:col-span-2 lg:col-span-1" style="--d:200ms">
+            <a href="https://mustofaaldin.github.io/latihankanji/index.html" target="_blank" rel="noopener noreferrer" class="card card-hover group block reveal sm:col-span-2 lg:col-span-1" style="--d:200ms">
                 <div class="proj-preview pv-3"><div class="proj-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div></div>
                 <div class="p-6 flex items-start justify-between gap-4">
                     <div>
-                        <h3 class="text-lg font-semibold tracking-tight">Uxerflow</h3>
-                        <p class="muted mt-1.5 text-sm leading-relaxed">Proyek web Uxerflow — jelajahi hasil karya lainnya.</p>
+                        <h3 class="text-lg font-semibold tracking-tight">Latihan Kanji</h3>
+                        <p class="muted mt-1.5 text-sm leading-relaxed">Mencoba Belajar dengan Website yang dibuat oleh AI.</p>
                     </div>
                     <span class="go-btn"><i class="fa-solid fa-arrow-right"></i></span>
                 </div>
@@ -892,16 +884,51 @@
 
     // Ukuran oval: membesar saat kursor bergerak, kembali normal saat berhenti
     let indX = 0, indY = 0, indSx = 1, indSy = 1, stretchTimer;
+    // Peta lensa: tepi oval membelokkan tulisan di bawahnya
+    const lensOK = window.devicePixelRatio <= 2.5 && matchMedia('(hover:hover) and (pointer:fine)').matches && /Chrome\//.test(navigator.userAgent) && !/Firefox/.test(navigator.userAgent) && CSS.supports('backdrop-filter', 'url(#islLens0)');
+    const lensEl = indicator.querySelector('.lensl'), lensDefs = document.getElementById('islDefs'), lensIds = [];
+    const lensMapURL = (w, h, W) => {
+        const c = document.createElement('canvas'); c.width = W; c.height = h;
+        const x = c.getContext('2d'), im = x.createImageData(W, h), r = h / 2, band = Math.min(r, 13);
+        for (let j = 0; j < h; j++) for (let i = 0; i < W; i++) {
+            const o = (j * W + i) * 4; let f = 0, nx = 0, ny = 0;
+            if (i < w) {
+                const cx = Math.min(Math.max(i + .5, r), w - r);
+                const dx = i + .5 - cx, dy = j + .5 - r, L = Math.hypot(dx, dy) || 1, d = r - L;
+                f = d >= band ? 0 : Math.pow(1 - Math.max(d, 0) / band, 2); nx = dx / L; ny = dy / L;
+            }
+            im.data[o] = 128 - nx * f * 127; im.data[o + 1] = 128 - ny * f * 127; im.data[o + 2] = 128; im.data[o + 3] = 255;
+        }
+        x.putImageData(im, 0, 0); return c.toDataURL();
+    };
+    // satu filter per menu (ukuran tetap) agar stabil di semua layar
+    const buildLens = () => {
+        if (!lensOK) return;
+        const W = Math.max(...islLinks.map(a => a.offsetWidth)) + 24;
+        lensDefs.innerHTML = islLinks.map((a, n) => {
+            const w = Math.round(a.offsetWidth), h = Math.round(a.offsetHeight); lensIds[n] = 'islLens' + n;
+            return '<filter id="islLens' + n + '" x="0" y="0" width="' + W + '" height="' + h + '" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">' +
+                '<feImage href="' + lensMapURL(w, h, W) + '" x="0" y="0" width="' + W + '" height="' + h + '" preserveAspectRatio="none" result="m"/>' +
+                '<feDisplacementMap in="SourceGraphic" in2="m" scale="16" xChannelSelector="R" yChannelSelector="G"/></filter>';
+        }).join('');
+    };
+    buildLens();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { buildLens(); });
     const applyInd = () => {
         indicator.style.transform = 'translate(' + indX + 'px,' + indY + 'px) scale(' + indSx.toFixed(3) + ',' + indSy.toFixed(3) + ')';
     };
     const settleInd = () => { indSx = indSy = 1; indicator.classList.remove('moving'); applyInd(); };
+    const pullIsland = (e) => { // island ikut tertarik ke arah kursor
+        const r = island.getBoundingClientRect(), mid = r.left + r.width / 2;
+        const t = Math.max(-1, Math.min(1, (e.clientX - mid) / (r.width / 2)));
+        island.style.setProperty('--sx', (t * 10).toFixed(1) + 'px');
+    };
     const stretchInd = (sx, sy) => {
         indSx = sx; indSy = sy;
         indicator.classList.add('moving');
         applyInd();
         clearTimeout(stretchTimer);
-        stretchTimer = setTimeout(settleInd, 120); // kursor berhenti → mengecil
+        stretchTimer = setTimeout(settleInd, 170); // kursor berhenti → mengecil
     };
 
     // Indikator "pil" yang meluncur mengikuti link (snap = langsung ke posisi tanpa animasi)
@@ -910,6 +937,7 @@
         const apply = () => {
             indicator.style.width = link.offsetWidth + 'px';
             indicator.style.height = link.offsetHeight + 'px';
+            if (lensOK) { const L = lensIds[islLinks.indexOf(link)]; if (L) { lensEl.style.backdropFilter = lensEl.style.webkitBackdropFilter = 'url(#' + L + ')'; indicator.classList.add('lens'); } }
             indX = link.offsetLeft; indY = link.offsetTop; applyInd();
         };
         if (snap || indicator.style.opacity !== '1') {
@@ -976,12 +1004,13 @@
     });
     island.addEventListener('pointerleave', (e) => {
         if (e.pointerType === 'touch') return;
-        pointerInside = false; clearTimeout(closeTimer);
+        pointerInside = false; clearTimeout(closeTimer); island.style.setProperty('--sx', '0px');
         closeTimer = setTimeout(() => { setOpen(false); }, 280);
     });
     island.addEventListener('pointermove', (e) => {
         const r = island.getBoundingClientRect();
         island.style.setProperty('--ix', (e.clientX - r.left) + 'px');
+        if (e.pointerType === 'mouse' && isOpen) pullIsland(e);
         island.style.setProperty('--iy', (e.clientY - r.top) + 'px');
     });
     island.addEventListener('click', (e) => { // ketuk pil yang mengecil untuk membuka (klik pada link tidak ikut dicegat)
@@ -1016,7 +1045,7 @@
     });
     linksBox.addEventListener('pointerleave', () => { clearTimeout(stretchTimer); settleInd(); if (isOpen) moveIndicator(activeLink); });
 
-    const refit = () => { fitHeight(); moveIndicator(activeLink, true); };
+    const refit = () => { buildLens(); fitHeight(); moveIndicator(activeLink, true); };
     window.addEventListener('resize', refit);
     window.addEventListener('load', refit);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
